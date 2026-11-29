@@ -7,4 +7,6 @@ dist/
 build/
 *.spec
 *.xlsx
+.gemini_key
+.env
 

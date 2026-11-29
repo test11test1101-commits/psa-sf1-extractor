@@ -14,6 +14,7 @@ pip install -r requirements.txt
 
 pyinstaller --noconfirm --onefile --windowed ^
     --name "PSA_SF1_Extractor" ^
+    --add-data "psa_sf1\assets;psa_sf1\assets" ^
     --collect-all rapidocr_onnxruntime ^
     --collect-all pypdfium2 ^
     app.py

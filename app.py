@@ -168,7 +168,7 @@ class PSASF1App(tk.Tk):
     def _process_files_worker(self, file_paths: List[str]) -> None:
         try:
             if self._ocr_engine is None:
-                self._queue.put(("status", "Loading offline OCR engine..."))
+                self._queue.put(("status", "Loading OCR / Vision engine..."))
                 self._ocr_engine = OCREngine()
 
             total = len(file_paths)

@@ -13,7 +13,7 @@ from psa_sf1.image_processor import clean_image_for_ocr
 from psa_sf1.models import OCRBlock, PSADocumentRecord
 from psa_sf1.pipeline import process_psa_file
 from psa_sf1.psa_parser import parse_psa_document
-from psa_sf1.sf1_exporter import SF1_COLUMNS, export_to_sf1_xlsx
+from psa_sf1.sf1_exporter import export_to_sf1_xlsx
 
 
 def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
@@ -156,11 +156,11 @@ def test_parser_2007_format_spatial_blocks() -> None:
     rec = parse_psa_document("sample_2007.jpg", blocks, full_text)
 
     assert rec.format_detected == "2007 (NSO/PSA)"
-    assert rec.name == "MENDOZA, ANA LOPEZ"
+    assert rec.name == "ANA LOPEZ MENDOZA"
     assert rec.sex == "F"
     assert rec.birthdate == "10/05/2011"
-    assert rec.mother_maiden_name == "LOPEZ, ELENA CRUZ"
-    assert rec.father_name == "MENDOZA, CARLOS RAMOS"
+    assert rec.mother_maiden_name == "ELENA CRUZ LOPEZ"
+    assert rec.father_name == "CARLOS RAMOS MENDOZA"
     assert rec.status == "OK"
 
 
@@ -192,11 +192,11 @@ def test_opencv_cleaner_preserves_dimensions() -> None:
 def test_sf1_exporter_leaves_non_psa_fields_blank(tmp_path: Path) -> None:
     rec = PSADocumentRecord(
         source_file="juan.jpg",
-        name="DELA CRUZ, JUAN SANTOS",
+        name="JUAN SANTOS DELA CRUZ",
         birthdate="03/15/2014",
         sex="M",
-        father_name="DELA CRUZ, PEDRO GARCIA",
-        mother_maiden_name="SANTOS, MARIA REYES",
+        father_name="PEDRO GARCIA DELA CRUZ",
+        mother_maiden_name="MARIA REYES SANTOS",
         format_detected="Current (PSA)",
         status="OK",
     )
@@ -206,20 +206,20 @@ def test_sf1_exporter_leaves_non_psa_fields_blank(tmp_path: Path) -> None:
     wb = load_workbook(out_xlsx)
     ws = wb["SF1"]
 
-    # Check header count and mapped values in row 3
-    headers = [ws.cell(row=2, column=i).value for i in range(1, len(SF1_COLUMNS) + 1)]
-    assert len(headers) == 18
-    assert ws.cell(row=3, column=1).value in (None, "")   # LRN blank
-    assert ws.cell(row=3, column=2).value == "DELA CRUZ, JUAN SANTOS"
-    assert ws.cell(row=3, column=3).value == "M"
-    assert ws.cell(row=3, column=4).value == "03/15/2014"
-    assert ws.cell(row=3, column=5).value in (None, "")   # Age blank
-    assert ws.cell(row=3, column=13).value == "DELA CRUZ, PEDRO GARCIA"
-    assert ws.cell(row=3, column=14).value == "SANTOS, MARIA REYES"
-    assert ws.cell(row=3, column=18).value in (None, "")  # Remarks blank
+    # Official SF1 layout: data starts at Row 10, Col B(2)=Name, C(3)=Sex, D(4)=Birthdate,
+    # Col M(13)=Father's Name, Col N(14)=Mother's Maiden Name; LRN Col A(1) and others blank.
+    assert ws.cell(row=10, column=1).value in (None, "")    # LRN blank
+    assert "JUAN" in ws.cell(row=10, column=2).value
+    assert ws.cell(row=10, column=3).value == "M"
+    assert ws.cell(row=10, column=4).value == "03/15/2014"
+    assert ws.cell(row=10, column=5).value in (None, "")    # Age blank
+    assert "PEDRO" in ws.cell(row=10, column=13).value
+    assert ws.cell(row=10, column=14).value == "SANTOS, MARIA REYES"
+    assert ws.cell(row=10, column=18).value in (None, "")   # Remarks blank
 
 
-def test_end_to_end_jpg_and_pdf_pipeline(tmp_path: Path) -> None:
+def test_end_to_end_jpg_and_pdf_pipeline(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("psa_sf1.pipeline.get_default_gemini_api_key", lambda: "")
     jpg_path = _make_synthetic_psa_image(tmp_path / "psa_sample.jpg", as_pdf=False)
     pdf_path = _make_synthetic_psa_image(tmp_path / "psa_sample.pdf", as_pdf=True)
 

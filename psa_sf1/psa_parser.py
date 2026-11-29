@@ -187,7 +187,7 @@ def _collect_region_blocks(
             continue
         if any(pat.search(b.text) for pat in stop_re):
             if b.y_center > anchor.y_center + anchor.height * 0.5:
-                y_limit = min(y_limit, b.y_min)
+                y_limit = min(y_limit, b.y_center + 2.0)
             continue
         candidates.append(b)
 
@@ -224,12 +224,12 @@ def _first_value_line(blocks: List[OCRBlock]) -> List[OCRBlock]:
         return []
     blocks_sorted = sorted(blocks, key=lambda b: (b.y_center, b.x_min))
     first_y = blocks_sorted[0].y_center
-    y_tol = max(26.0, blocks_sorted[0].height * 1.5)
+    y_tol = max(40.0, blocks_sorted[0].height * 2.2)
     return [b for b in blocks_sorted if abs(b.y_center - first_y) <= y_tol]
 
 
 def _format_person_name_blocks(blocks: List[OCRBlock]) -> str:
-    """Format blocks ordered left-to-right as (First, Middle, Last) -> 'LAST, FIRST MIDDLE'."""
+    """Format blocks ordered left-to-right as 'FIRST MIDDLE LAST'."""
     filtered = _first_value_line(_filter_subheaders(blocks))
     if not filtered:
         return ""
@@ -240,22 +240,11 @@ def _format_person_name_blocks(blocks: List[OCRBlock]) -> str:
 
 
 def _format_first_middle_last_text(raw: str) -> str:
-    """Convert 'FIRST MIDDLE LAST' (or already 'LAST, FIRST MIDDLE') to 'LAST, FIRST MIDDLE'."""
+    """Normalize whitespace and return name in 'FIRST MIDDLE LAST' order."""
     text = re.sub(r"\s+", " ", raw).strip(" ,.;:-_")
     if not text:
         return ""
-    if "," in text:
-        parts = [p.strip() for p in text.split(",", 1)]
-        return f"{parts[0].upper()}, {parts[1].upper()}".strip(", ")
-
-    words = text.split()
-    if len(words) == 1:
-        return words[0].upper()
-    if len(words) == 2:
-        return f"{words[1].upper()}, {words[0].upper()}"
-    last = words[-1].upper()
-    first_middle = " ".join(w.upper() for w in words[:-1])
-    return f"{last}, {first_middle}"
+    return text.upper()
 
 
 def _extract_child_name(blocks: List[OCRBlock], full_text: str, page_width: float) -> str:
@@ -286,7 +275,13 @@ def _extract_child_name(blocks: List[OCRBlock], full_text: str, page_width: floa
         region = _collect_region_blocks(
             blocks,
             anchor,
-            stop_patterns=[r"^\s*2[\.\)]", r"\b2[\.\)]?\s*SEX\b", r"\b3?[\.\)]?\s*[DO]ATE\s*OF"],
+            stop_patterns=[
+                r"^\s*2[\.\)]",
+                r"\b2[\.\)]?\s*SEX\b",
+                r"\bMALE\b",
+                r"\bFEMALE\b",
+                r"\b3?[\.\)]?\s*[DO]ATE\s*OF",
+            ],
             x_min=0.0 if use_full_x else anchor.x_min,
             x_max=x_max,
         )
@@ -483,7 +478,15 @@ def _extract_father_name(blocks: List[OCRBlock], full_text: str) -> str:
         region = _collect_region_blocks(
             blocks,
             anchor,
-            stop_patterns=[r"^\s*15[\.,\)]", r"^\s*16[\.,\)]", r"^\s*19[\.,\)]", r"\b15[\.,\)]?\s*CIT"],
+            stop_patterns=[
+                r"^\s*15[\.,\)]",
+                r"^\s*16[\.,\)]",
+                r"^\s*17[\.,\)]",
+                r"^\s*19[\.,\)]",
+                r"\b15[\.,\)]?\s*CIT",
+                r"OCCUPATION",
+                r"RELIGION",
+            ],
             x_min=anchor.x_min,
             x_max=1e9,
         )
