@@ -1,9 +1,9 @@
 ; Inno Setup Script for PSA to SF1 Extractor
 ; Compiles dist\PSA_SF1_Extractor.exe into dist\PSA_SF1_Extractor_Setup.exe
 
-#define MyAppName "PSA to SF1 Extractor"
+#define MyAppName "SALIN"
 #define MyAppVersion "1.0.0"
-#define MyAppExeName "PSA_SF1_Extractor.exe"
+#define MyAppExeName "SALIN.exe"
 
 [Setup]
 AppId={{7B4E2D9A-5E3C-4B8A-9C1F-8A2D4E6F102B}
@@ -13,7 +13,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=dist
-OutputBaseFilename=PSA_SF1_Extractor_Setup
+OutputBaseFilename=SALIN_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

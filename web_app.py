@@ -54,7 +54,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PSA to SF1 Extractor (Local Web)</title>
+  <title>SALIN — Scanning and Automated Letter Information Notation</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; padding: 24px; background: #f3f6fa; color: #1e293b; }
@@ -86,7 +86,7 @@ HTML_PAGE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="container">
-    <h1>PSA Birth Certificate to SF1 Extractor (Local Web)</h1>
+    <h1>SALIN (Scanning and Automated Letter Information Notation)</h1>
     <p class="sub">Upload multiple .jpg or .pdf PSA documents (2007 or current format). Click any yellow cell to edit before exporting.</p>
 
     <div class="toolbar">

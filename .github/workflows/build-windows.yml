@@ -40,7 +40,7 @@ jobs:
         run: |
           $extraArgs = if (Test-Path ".gemini_key") { @("--add-data", ".gemini_key;.") } else { @() }
           pyinstaller --noconfirm --onefile --windowed `
-            --name "PSA_SF1_Extractor" `
+            --name "SALIN" `
             --add-data "psa_sf1/assets;psa_sf1/assets" `
             @extraArgs `
             --collect-all rapidocr_onnxruntime `
@@ -59,8 +59,8 @@ jobs:
       - name: Upload Windows .exe and Setup Installer
         uses: actions/upload-artifact@v4
         with:
-          name: PSA-SF1-Extractor-Windows
+          name: SALIN-Windows
           path: |
-            dist/PSA_SF1_Extractor.exe
-            dist/PSA_SF1_Extractor_Setup.exe
+            dist/SALIN.exe
+            dist/SALIN_Setup.exe
 

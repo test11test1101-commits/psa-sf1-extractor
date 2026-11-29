@@ -37,7 +37,7 @@ class PSASF1App(tk.Tk):
 
     def __init__(self) -> None:
         super().__init__()
-        self.title("PSA to SF1 Excel Extractor (2007 / Current Format)")
+        self.title("SALIN (Scanning and Automated Letter Information Notation)")
         self.geometry("1180x640")
         self.minsize(960, 520)
 
@@ -63,7 +63,7 @@ class PSASF1App(tk.Tk):
 
         ttk.Label(
             header_frame,
-            text="PSA Birth Certificate to SF1 Extractor",
+            text="SALIN — Scanning and Automated Letter Information Notation",
             font=("Segoe UI", 15, "bold"),
         ).pack(anchor=tk.W)
         ttk.Label(
