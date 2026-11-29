@@ -12,8 +12,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from psa_sf1.models import PSADocumentRecord
-from psa_sf1.ocr_engine import OCREngine
-from psa_sf1.pipeline import process_psa_file
+from psa_sf1.pipeline import process_psa_batch
 from psa_sf1.sf1_exporter import export_to_sf1_xlsx
 
 
@@ -278,39 +277,33 @@ class PSASF1Handler(BaseHTTPRequestHandler):
                 return
 
             gemini_key = fields.get("gemini_api_key", "")
-            engine = None if gemini_key else _get_ocr_engine()
-            results: List[Dict[str, object]] = []
             with tempfile.TemporaryDirectory() as tmpdir:
-                for filename, data in files:
-                    safe_name = Path(filename).name
+                saved_paths: List[Path] = []
+                for idx, (filename, data) in enumerate(files):
+                    safe_name = f"{idx:03d}_{Path(filename).name}"
                     tmp_path = Path(tmpdir) / safe_name
                     tmp_path.write_bytes(data)
-                    try:
-                        rec = process_psa_file(
-                            tmp_path,
-                            ocr_engine=engine,
-                            gemini_api_key=gemini_key or None,
-                        )
-                    except Exception as exc:
-                        rec = PSADocumentRecord(
-                            source_file=safe_name,
-                            format_detected="Error",
-                            status="Error",
-                            warnings=[str(exc)],
-                        )
-                    results.append(
-                        {
-                            "source_file": rec.source_file,
-                            "name": rec.name,
-                            "birthdate": rec.birthdate,
-                            "sex": rec.sex,
-                            "father_name": rec.father_name,
-                            "mother_maiden_name": rec.mother_maiden_name,
-                            "format_detected": rec.format_detected,
-                            "status": rec.status,
-                            "warnings": rec.warnings,
-                        }
-                    )
+                    saved_paths.append(tmp_path)
+
+                records = process_psa_batch(
+                    saved_paths,
+                    max_workers=4,
+                    gemini_api_key=gemini_key or None,
+                )
+                results = [
+                    {
+                        "source_file": files[i][0],
+                        "name": rec.name,
+                        "birthdate": rec.birthdate,
+                        "sex": rec.sex,
+                        "father_name": rec.father_name,
+                        "mother_maiden_name": rec.mother_maiden_name,
+                        "format_detected": rec.format_detected,
+                        "status": rec.status,
+                        "warnings": rec.warnings,
+                    }
+                    for i, rec in enumerate(records)
+                ]
             self._send_json(200, {"records": results})
             return
 

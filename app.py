@@ -11,8 +11,7 @@ from typing import List, Optional
 
 from psa_sf1.gemini_extractor import get_default_gemini_api_key
 from psa_sf1.models import PSADocumentRecord
-from psa_sf1.ocr_engine import OCREngine
-from psa_sf1.pipeline import process_psa_file
+from psa_sf1.pipeline import process_psa_batch
 from psa_sf1.sf1_exporter import export_to_sf1_xlsx
 
 
@@ -171,26 +170,15 @@ class PSASF1App(tk.Tk):
 
     def _process_files_worker(self, file_paths: List[str]) -> None:
         try:
-            if self._ocr_engine is None:
-                self._queue.put(("status", "Loading OCR / Vision engine..."))
-                self._ocr_engine = OCREngine()
+            self._queue.put(("status", f"Processing {len(file_paths)} file(s) in parallel..."))
 
-            total = len(file_paths)
-            for idx, fp in enumerate(file_paths, start=1):
-                name = Path(fp).name
-                self._queue.put(("status", f"Cleaning & reading ({idx}/{total}): {name}"))
-                try:
-                    record = process_psa_file(fp, ocr_engine=self._ocr_engine)
-                except Exception as exc:
-                    record = PSADocumentRecord(
-                        source_file=name,
-                        format_detected="Error",
-                        status="Error",
-                        warnings=[str(exc)],
-                    )
-                self._queue.put(("record", record, idx, total))
+            def on_progress(done_count: int, total: int, record: PSADocumentRecord) -> None:
+                self._queue.put(("record", record, done_count, total))
+                self._queue.put(("status", f"Processed ({done_count}/{total}): {record.source_file}"))
+
+            process_psa_batch(file_paths, max_workers=4, on_progress=on_progress)
         except Exception as exc:
-            self._queue.put(("error", f"OCR initialization failed: {exc}"))
+            self._queue.put(("error", f"Batch processing failed: {exc}"))
         finally:
             self._queue.put(("done",))
 

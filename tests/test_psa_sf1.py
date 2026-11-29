@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from psa_sf1.image_processor import clean_image_for_ocr
 from psa_sf1.models import OCRBlock, PSADocumentRecord
-from psa_sf1.pipeline import process_psa_file
+from psa_sf1.pipeline import process_psa_batch, process_psa_file
 from psa_sf1.psa_parser import parse_psa_document
 from psa_sf1.sf1_exporter import export_to_sf1_xlsx
 
@@ -238,4 +238,21 @@ def test_end_to_end_jpg_and_pdf_pipeline(tmp_path: Path, monkeypatch) -> None:
 
     out_xlsx = export_to_sf1_xlsx([jpg_rec, pdf_rec], tmp_path / "SF1_Output.xlsx")
     assert out_xlsx.exists()
+
+
+def test_parallel_batch_processing_preserves_order(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("psa_sf1.pipeline.get_default_gemini_api_key", lambda: "")
+    f1 = _make_synthetic_psa_image(tmp_path / "first.jpg", as_pdf=False)
+    f2 = _make_synthetic_psa_image(tmp_path / "second.pdf", as_pdf=True)
+
+    progress_calls = []
+    recs = process_psa_batch(
+        [f1, f2],
+        max_workers=2,
+        on_progress=lambda done, total, rec: progress_calls.append((done, total, rec.source_file)),
+    )
+    assert len(recs) == 2
+    assert recs[0].source_file == "first.jpg"
+    assert recs[1].source_file == "second.pdf"
+    assert len(progress_calls) == 2
 
