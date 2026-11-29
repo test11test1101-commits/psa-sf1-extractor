@@ -23,6 +23,8 @@ def get_default_gemini_api_key() -> str:
     if env_key:
         return env_key
     search_dirs = [Path(__file__).resolve().parent.parent]
+    if hasattr(sys, "_MEIPASS"):
+        search_dirs.insert(0, Path(sys._MEIPASS))
     if getattr(sys, "frozen", False):
         search_dirs.insert(0, Path(sys.executable).resolve().parent)
     for directory in search_dirs:

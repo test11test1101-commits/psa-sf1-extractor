@@ -9,6 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import List, Optional
 
+from psa_sf1.gemini_extractor import get_default_gemini_api_key
 from psa_sf1.models import PSADocumentRecord
 from psa_sf1.ocr_engine import OCREngine
 from psa_sf1.pipeline import process_psa_file
@@ -101,7 +102,10 @@ class PSASF1App(tk.Tk):
         self.progress = ttk.Progressbar(status_frame, mode="determinate")
         self.progress.pack(fill=tk.X, side=tk.TOP)
 
-        self.status_var = tk.StringVar(value="Ready. Click [Upload] to select PSA .jpg or .pdf files.")
+        mode_note = "Gemini Vision ready" if get_default_gemini_api_key() else "Offline OCR mode"
+        self.status_var = tk.StringVar(
+            value=f"Ready ({mode_note}). Click [Upload] to select PSA .jpg or .pdf files."
+        )
         ttk.Label(status_frame, textvariable=self.status_var, font=("Segoe UI", 9)).pack(
             anchor=tk.W, pady=(4, 0)
         )
