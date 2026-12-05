@@ -34,16 +34,16 @@ def get_default_gemini_api_key() -> str:
     return ""
 
 
-GEMINI_PROMPT = """You are reading a Philippine Statistics Authority (PSA) / NSO Certificate of Live Birth (Municipal Form No. 102).
-First check if this is a valid 2007 or current format Certificate of Live Birth:
-- If it is a Certificate of Marriage, Certificate of Death, or pre-2007 (1993) format, set "is_supported_birth_cert" to false and explain in "warning".
+GEMINI_PROMPT = """You are reading a Philippine PSA / NSO / Local Civil Registrar (LCR) Certificate of Live Birth (any format or era: 1993, pre-2007, 2007, 2016, current, printed, typewritten, or handwritten, even with faded text or blotted ink).
+First check if this is a Birth Certificate (not a Certificate of Marriage or Certificate of Death):
+- If it is a Certificate of Marriage or Certificate of Death, set "is_supported_birth_cert" to false and explain in "warning".
 - Otherwise set "is_supported_birth_cert" to true and extract ONLY these 5 fields:
-  1. "name": Child's full name in "FIRST MIDDLE LAST" uppercase format (Item 1. NAME).
+  1. "name": Child's full name in "FIRST MIDDLE LAST" uppercase format (Item 1. NAME / Name of Child).
   2. "birthdate": Child's date of birth normalized to "MM/DD/YYYY" (Item 3. DATE OF BIRTH).
   3. "sex": "M" for Male or "F" for Female (Item 2. SEX).
-  4. "father_name": Father's full name in "FIRST MIDDLE LAST" uppercase format (Item 14. NAME).
-  5. "mother_maiden_name": Mother's maiden name in "FIRST MIDDLE LAST" uppercase format (Item 7. MAIDEN NAME).
-  6. "format_detected": "2007 (NSO/PSA)" or "Current (PSA)".
+  4. "father_name": Father's full name in "FIRST MIDDLE LAST" uppercase format (Father's Name / Item 14. NAME).
+  5. "mother_maiden_name": Mother's maiden name in "FIRST MIDDLE LAST" uppercase format (Mother's Maiden Name / Item 7. MAIDEN NAME).
+  6. "format_detected": e.g. "Pre-2007 (NSO/LCR)", "2007 (NSO/PSA)", or "Current (PSA)".
 
 Return ONLY valid JSON with keys:
 is_supported_birth_cert, format_detected, name, birthdate, sex, father_name, mother_maiden_name, warning

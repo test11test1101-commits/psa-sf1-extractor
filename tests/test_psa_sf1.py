@@ -164,12 +164,25 @@ def test_parser_2007_format_spatial_blocks() -> None:
     assert rec.status == "OK"
 
 
-def test_parser_rejects_1993_format_warning() -> None:
-    text = "Municipal Form No. 102 (Revised 1993)\n1. NAME\nJUAN CRUZ"
+def test_parser_supports_1993_format() -> None:
+    text = (
+        "REPUBLIC OF THE PHILIPPINES\n"
+        "Municipal Form No. 102 (Revised 1993)\n"
+        "CERTIFICATE OF LIVE BIRTH\n"
+        "1. NAME\nJUAN SANTOS DELA CRUZ\n"
+        "2. SEX\nMALE\n"
+        "3. DATE OF BIRTH\n15 March 1998\n"
+        "7. MAIDEN NAME\nMARIA REYES SANTOS\n"
+        "14. NAME\nPEDRO GARCIA DELA CRUZ"
+    )
     rec = parse_psa_document("old_1993.jpg", [], text)
     assert "1993" in rec.format_detected
-    assert rec.status == "Check"
-    assert any("1993" in w for w in rec.warnings)
+    assert rec.status == "OK"
+    assert rec.name == "JUAN SANTOS DELA CRUZ"
+    assert rec.sex == "M"
+    assert rec.birthdate == "03/15/1998"
+    assert rec.mother_maiden_name == "MARIA REYES SANTOS"
+    assert rec.father_name == "PEDRO GARCIA DELA CRUZ"
 
 
 def test_parser_flags_marriage_certificate() -> None:
@@ -187,6 +200,17 @@ def test_opencv_cleaner_preserves_dimensions() -> None:
     cleaned = clean_image_for_ocr(raw, min_width=1600)
     assert cleaned.shape[1] >= 1600
     assert len(cleaned.shape) == 3
+
+
+def test_opencv_cleaner_handles_faded_text_and_ink_blots() -> None:
+    # Simulate faded light-gray text on stained paper with dark ink blot speckles
+    raw = np.full((600, 900, 3), 215, dtype=np.uint8)
+    cv2.putText(raw, "CERTIFICATE OF LIVE BIRTH", (60, 140), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (165, 165, 165), 2)
+    cv2.circle(raw, (40, 40), 3, (20, 20, 20), -1)
+    cv2.circle(raw, (820, 500), 4, (15, 15, 15), -1)
+    cleaned = clean_image_for_ocr(raw, min_width=1600)
+    assert cleaned.shape[1] >= 1600
+    assert cleaned.mean() > 200  # background normalized cleanly
 
 
 def test_sf1_exporter_leaves_non_psa_fields_blank(tmp_path: Path) -> None:

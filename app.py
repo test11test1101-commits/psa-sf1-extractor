@@ -69,7 +69,7 @@ class PSASF1App(tk.Tk):
         ttk.Label(
             header_frame,
             text=(
-                "Upload multiple .jpg or .pdf PSA documents (2007 or current format only). "
+                "Upload multiple .jpg or .pdf PSA documents (all PSA/NSO formats supported). "
                 "Double-click any extracted cell to edit before exporting."
             ),
             font=("Segoe UI", 9),

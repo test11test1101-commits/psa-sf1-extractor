@@ -43,9 +43,9 @@ SUBHEADER_TOKENS = {
 
 
 def detect_psa_format(full_text: str) -> Tuple[str, Optional[str]]:
-    """Detect whether the document is a 2007 or current PSA Certificate of Live Birth.
+    """Detect the PSA / NSO / LCR Birth Certificate format (supports all eras).
 
-    Returns (format_label, warning_if_unsupported).
+    Returns (format_label, warning_if_non_birth_cert).
     """
     upper = full_text.upper()
     compact = re.sub(r"\s+", "", upper)
@@ -53,17 +53,17 @@ def detect_psa_format(full_text: str) -> Tuple[str, Optional[str]]:
     if "CERTIFICATEOFMARRIAGE" in compact or "FORMNO.97" in compact or "FORMNO97" in compact:
         return (
             "Marriage Cert (Form 97)",
-            "Not a Birth Certificate (detected Certificate of Marriage). Please upload a PSA Certificate of Live Birth (2007 or current).",
+            "Not a Birth Certificate (detected Certificate of Marriage). Please upload a PSA Certificate of Live Birth.",
         )
 
     if "CERTIFICATEOFDEATH" in compact or "FORMNO.103" in compact or "FORMNO103" in compact:
         return (
             "Death Cert (Form 103)",
-            "Not a Birth Certificate (detected Certificate of Death). Please upload a PSA Certificate of Live Birth (2007 or current).",
+            "Not a Birth Certificate (detected Certificate of Death). Please upload a PSA Certificate of Live Birth.",
         )
 
-    if "REVISED1993" in compact or "REV.1993" in compact:
-        return "Pre-2007 (1993)", "Unsupported PSA format (1993). Only 2007 or current format is supported."
+    if "REVISED1993" in compact or "REV.1993" in compact or "1993" in compact and "FORMNO.102" in compact:
+        return "Pre-2007 (1993 NSO)", None
 
     is_2007 = any(
         marker in compact
@@ -83,9 +83,9 @@ def detect_psa_format(full_text: str) -> Tuple[str, Optional[str]]:
     if is_current:
         return "Current (PSA)", None
     if has_form_102_fields:
-        return "PSA (2007/Current)", None
+        return "PSA/NSO Birth Cert", None
 
-    return "Unknown", "Could not confirm 2007 or current PSA Birth Certificate format."
+    return "PSA/LCR Document", None
 
 
 def parse_psa_document(

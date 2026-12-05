@@ -35,6 +35,7 @@ class PSADocumentRecord:
     source_file: str
     name: str = ""
     birthdate: str = ""
+    age: str = ""
     sex: str = ""
     father_name: str = ""
     mother_maiden_name: str = ""

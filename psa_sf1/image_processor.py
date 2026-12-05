@@ -88,16 +88,20 @@ def clean_image_for_ocr(image: np.ndarray, min_width: int = 2200) -> np.ndarray:
 
     deskewed = _deskew(gray)
 
-    # Remove yellow/pink PSA security paper tint & uneven scanner shadows by dividing by local background.
+    # 1. Remove colored PSA security paper tint, stains, and uneven fading via local background division.
     bg = cv2.GaussianBlur(deskewed, (0, 0), sigmaX=25, sigmaY=25)
     normalized = cv2.divide(deskewed, bg, scale=255)
 
-    # Gentle unsharp mask so small form labels and thin dot-matrix text stay crisp for OCR.
-    blurred = cv2.GaussianBlur(normalized, (0, 0), sigmaX=1.2)
-    sharpened = cv2.addWeighted(normalized, 1.35, blurred, -0.35, 0)
+    # 2. Gentle non-local means denoising to reduce blotted ink speckles and scan noise without blurring strokes.
+    denoised = cv2.fastNlMeansDenoising(normalized, h=5, templateWindowSize=7, searchWindowSize=21)
 
-    clahe = cv2.createCLAHE(clipLimit=1.8, tileGridSize=(8, 8))
-    enhanced = clahe.apply(sharpened)
+    # 3. CLAHE local contrast enhancement to recover faded/faint text.
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+    contrasted = clahe.apply(denoised)
+
+    # 4. Gentle unsharp mask so thin/faded characters stay crisp for OCR.
+    blurred = cv2.GaussianBlur(contrasted, (0, 0), sigmaX=1.2)
+    enhanced = cv2.addWeighted(contrasted, 1.3, blurred, -0.3, 0)
 
     # Convert back to 3-channel BGR so deep-learning OCR (RapidOCR) and Tesseract both accept it.
     return cv2.cvtColor(enhanced, cv2.COLOR_GRAY2BGR)

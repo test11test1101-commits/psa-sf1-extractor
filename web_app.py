@@ -49,7 +49,7 @@ def _parse_multipart(content_type: str, body: bytes) -> Tuple[List[Tuple[str, by
     return files, fields
 
 
-HTML_PAGE = """<!DOCTYPE html>
+HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -87,7 +87,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <body>
   <div class="container">
     <h1>SALIN (Scanning and Automated Letter Information Notation)</h1>
-    <p class="sub">Upload multiple .jpg or .pdf PSA documents (2007 or current format). Click any yellow cell to edit before exporting.</p>
+    <p class="sub">Upload multiple .jpg or .pdf PSA documents (all PSA/NSO formats supported). Click any yellow cell to edit before exporting.</p>
 
     <div class="toolbar">
       <input id="fileInput" type="file" accept=".jpg,.jpeg,.pdf" multiple style="display:none" />
@@ -295,6 +295,7 @@ class PSASF1Handler(BaseHTTPRequestHandler):
                         "source_file": files[i][0],
                         "name": rec.name,
                         "birthdate": rec.birthdate,
+                        "age": rec.age,
                         "sex": rec.sex,
                         "father_name": rec.father_name,
                         "mother_maiden_name": rec.mother_maiden_name,
@@ -314,6 +315,7 @@ class PSASF1Handler(BaseHTTPRequestHandler):
                     source_file=r.get("source_file", ""),
                     name=r.get("name", ""),
                     birthdate=r.get("birthdate", ""),
+                    age=r.get("age", ""),
                     sex=r.get("sex", ""),
                     father_name=r.get("father_name", ""),
                     mother_maiden_name=r.get("mother_maiden_name", ""),
