@@ -9,7 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import List, Optional
 
-from psa_sf1.gemini_extractor import get_default_gemini_api_key
+from psa_sf1.gemini_extractor import check_gemini_connected, get_default_gemini_api_key
 from psa_sf1.models import PSADocumentRecord
 from psa_sf1.pipeline import process_psa_batch
 from psa_sf1.sf1_exporter import export_to_sf1_xlsx
@@ -49,6 +49,7 @@ class PSASF1App(tk.Tk):
 
         self._build_ui()
         self.after(100, self._poll_queue)
+        self.after(200, self._check_connection_async)
 
     def _build_ui(self) -> None:
         style = ttk.Style(self)
@@ -101,13 +102,16 @@ class PSASF1App(tk.Tk):
         self.progress = ttk.Progressbar(status_frame, mode="determinate")
         self.progress.pack(fill=tk.X, side=tk.TOP)
 
-        mode_note = "Gemini Vision ready" if get_default_gemini_api_key() else "Offline OCR mode"
-        self.status_var = tk.StringVar(
-            value=f"Ready ({mode_note}). Click [Upload] to select PSA .jpg or .pdf files."
-        )
-        ttk.Label(status_frame, textvariable=self.status_var, font=("Segoe UI", 9)).pack(
-            anchor=tk.W, pady=(4, 0)
-        )
+        status_row = ttk.Frame(status_frame)
+        status_row.pack(fill=tk.X, pady=(4, 0))
+
+        self._conn_canvas = tk.Canvas(status_row, width=14, height=14, highlightthickness=0)
+        self._conn_canvas.pack(side=tk.LEFT, padx=(0, 6))
+        initial_color = "#16a34a" if get_default_gemini_api_key() else "#dc2626"
+        self._conn_dot = self._conn_canvas.create_oval(2, 2, 12, 12, fill=initial_color, outline=initial_color)
+
+        self.status_var = tk.StringVar(value="Ready. Click [Upload] to select PSA .jpg or .pdf files.")
+        ttk.Label(status_row, textvariable=self.status_var, font=("Segoe UI", 9)).pack(side=tk.LEFT)
 
         # Table (Treeview)
         table_frame = ttk.Frame(self, padding=(14, 4, 14, 14))
@@ -132,6 +136,13 @@ class PSASF1App(tk.Tk):
         table_frame.columnconfigure(0, weight=1)
 
         self.tree.bind("<Double-1>", self._on_double_click)
+
+    def _check_connection_async(self) -> None:
+        def _worker() -> None:
+            connected = check_gemini_connected()
+            self._queue.put(("conn", connected))
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _set_busy(self, busy: bool) -> None:
         self._is_processing = busy
@@ -189,6 +200,9 @@ class PSASF1App(tk.Tk):
                 kind = msg[0]
                 if kind == "status":
                     self.status_var.set(msg[1])
+                elif kind == "conn":
+                    color = "#16a34a" if msg[1] else "#dc2626"
+                    self._conn_canvas.itemconfig(self._conn_dot, fill=color, outline=color)
                 elif kind == "record":
                     _, record, idx, total = msg
                     self._add_record(record)

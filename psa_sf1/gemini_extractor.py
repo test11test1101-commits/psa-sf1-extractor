@@ -34,6 +34,20 @@ def get_default_gemini_api_key() -> str:
     return ""
 
 
+def check_gemini_connected(api_key: Optional[str] = None, timeout: float = 4.0) -> bool:
+    """Return True if a Gemini API key is configured and reachable online."""
+    key = (api_key or get_default_gemini_api_key()).strip()
+    if not key:
+        return False
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=1"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        return False
+
+
 GEMINI_PROMPT = """You are reading a Philippine PSA / NSO / Local Civil Registrar (LCR) Certificate of Live Birth (any format or era: 1993, pre-2007, 2007, 2016, current, printed, typewritten, or handwritten, even with faded text or blotted ink).
 First check if this is a Birth Certificate (not a Certificate of Marriage or Certificate of Death):
 - If it is a Certificate of Marriage or Certificate of Death, set "is_supported_birth_cert" to false and explain in "warning".

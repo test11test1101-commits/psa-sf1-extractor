@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from psa_sf1.gemini_extractor import check_gemini_connected
 from psa_sf1.models import PSADocumentRecord
 from psa_sf1.pipeline import process_psa_batch
 from psa_sf1.sf1_exporter import export_to_sf1_xlsx
@@ -72,7 +73,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
     .btn-secondary:hover { background: #cbd5e1; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .status { font-size: 13px; color: #334155; margin-bottom: 12px; min-height: 20px; }
+    .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; margin-bottom: 12px; min-height: 20px; }
+    .conn-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex-shrink: 0; background: #94a3b8; }
+    .conn-dot.online { background: #16a34a; }
+    .conn-dot.offline { background: #dc2626; }
     .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th { background: #dbeafe; color: #0f172a; text-align: left; padding: 10px; border-bottom: 1px solid #cbd5e1; }
@@ -97,7 +101,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <span id="countLabel" style="margin-left:auto; font-size:13px; color:#475569;">0 document(s) loaded</span>
     </div>
 
-    <div id="status" class="status">Ready. Click [Upload] to select PSA .jpg or .pdf files.</div>
+    <div class="status">
+      <span id="connDot" class="conn-dot" title="Checking connection..."></span>
+      <span id="status">Ready. Click [Upload] to select PSA .jpg or .pdf files.</span>
+    </div>
 
     <div class="table-wrap">
       <table>
@@ -127,7 +134,21 @@ HTML_PAGE = r"""<!DOCTYPE html>
     const exportBtn = document.getElementById("exportBtn");
     const clearBtn = document.getElementById("clearBtn");
     const statusEl = document.getElementById("status");
+    const connDot = document.getElementById("connDot");
     const countEl = document.getElementById("countLabel");
+
+    async function refreshConnectionDot() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        connDot.className = data.connected ? "conn-dot online" : "conn-dot offline";
+        connDot.title = data.connected ? "Connected" : "Not connected";
+      } catch {
+        connDot.className = "conn-dot offline";
+        connDot.title = "Not connected";
+      }
+    }
+    refreshConnectionDot();
     const tbody = document.getElementById("tbody");
 
     function renderTable() {
@@ -262,6 +283,9 @@ class PSASF1Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
+            return
+        if self.path == "/api/status":
+            self._send_json(200, {"connected": check_gemini_connected()})
             return
         self.send_error(404, "Not Found")
 
